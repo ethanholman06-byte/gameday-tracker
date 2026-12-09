@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 
 export default function AccountMenu() {
-  const { session, profile, signOut } = useAuth();
+  const { session, profile } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
 
   if (session === undefined) return <span className="account-slot" aria-hidden="true" />;
 
@@ -22,20 +21,8 @@ export default function AccountMenu() {
 
   const name = profile?.display_name || session.user.email?.split("@")[0] || "Account";
   return (
-    <div className="account">
-      <Link href="/settings" className="account-name" title="Settings">
-        <span className="avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-        <span className="account-label">{name}</span>
-      </Link>
-      <button
-        className="text-btn"
-        onClick={async () => {
-          await signOut();
-          router.push("/");
-        }}
-      >
-        Log out
-      </button>
-    </div>
+    <Link href="/settings" className="account-name" title={`${name} · Settings`} aria-label={`${name}: account settings`}>
+      <span className="avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+    </Link>
   );
 }

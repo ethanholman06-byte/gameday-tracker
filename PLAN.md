@@ -72,8 +72,12 @@ their live stat lines and fantasy points across every game, with no fantasy leag
       change display name and scoring format.
       Done Dec 9. Test account created (grader@gamedaytracker.test; password in the gitignored
       `test-account.local.txt`). Verified: users can only read/edit their own profile.
-- [ ] **Loop 4 — Follow players (Use Case 3):** search by name or team, Follow / Unfollow
+- [x] **Loop 4 — Follow players (Use Case 3):** search by name or team, Follow / Unfollow
       (`follows` table).
+      Done Dec 9. New "Players" page: search as you type (ignores accents/apostrophes), team
+      dropdown, position chips (QB/RB/WR/TE/K), injury tags, instant Follow/Unfollow. Verified:
+      duplicates blocked, can't follow for another user, logged-out visitors sent to log in.
+      Test account follows Keenan Allen, Ja'Marr Chase, Patrick Mahomes.
 - [ ] **Loop 5 — My Players (Use Case 4):** one card per followed player with live stat line,
       fantasy points in the user's format, game status (live / final / upcoming / bye), running
       total, sort by points or status.

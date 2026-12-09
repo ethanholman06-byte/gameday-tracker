@@ -406,3 +406,138 @@ export async function getGameSummary(eventId: string): Promise<GameSummary | nul
     })),
   };
 }
+
+// ---------- Players (for search & follow) ----------
+
+export type FantasyPosition = "QB" | "RB" | "WR" | "TE" | "K";
+export const FANTASY_POSITIONS: FantasyPosition[] = ["QB", "RB", "WR", "TE", "K"];
+
+export type Player = {
+  id: string;
+  name: string;
+  position: FantasyPosition;
+  jersey: string | null;
+  headshot: string | null;
+  teamId: string;
+  teamAbbr: string;
+  teamName: string;
+  teamLogo: string;
+  injury: string | null; // "Questionable", "Out", "Injured Reserve"...
+};
+
+export type TeamInfo = { id: string; abbr: string; name: string; logo: string };
+
+type RawTeamsList = {
+  sports: { leagues: { teams: { team: { id: string; abbreviation: string; displayName: string; logos?: { href: string; rel: string[] }[] } }[] }[] }[];
+};
+
+type RawRoster = {
+  athletes: {
+    position: string; // "offense", "defense", "specialTeam", "injuredReserveOrOut", ...
+    items: {
+      id: string;
+      displayName: string;
+      jersey?: string;
+      headshot?: { href?: string };
+      position?: { abbreviation?: string };
+      injuries?: { status?: string }[];
+    }[];
+  }[];
+};
+
+const ROSTER_GROUPS = ["offense", "specialTeam", "injuredReserveOrOut"];
+const SIX_HOURS = 6 * 60 * 60;
+
+export async function getTeams(): Promise<TeamInfo[]> {
+  const raw = await espnFetch<RawTeamsList>("/teams", SIX_HOURS);
+  return raw.sports[0].leagues[0].teams
+    .map(({ team: t }) => ({
+      id: t.id,
+      abbr: t.abbreviation,
+      name: t.displayName,
+      logo: t.logos?.find((l) => l.rel.includes("dark"))?.href ?? t.logos?.[0]?.href ?? "",
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Every fantasy-relevant player (QB/RB/WR/TE/K) on all 32 rosters.
+ * Rosters barely change during the day, so ESPN is asked at most every 6 hours.
+ */
+let playerCache: { at: number; players: Player[] } | null = null;
+
+export async function getAllPlayers(): Promise<Player[]> {
+  if (playerCache && Date.now() - playerCache.at < SIX_HOURS * 1000) return playerCache.players;
+
+  const teams = await getTeams();
+  const rosters = await Promise.all(
+    teams.map((t) =>
+      espnFetch<RawRoster>(`/teams/${t.id}/roster`, SIX_HOURS)
+        .then((r) => ({ team: t, roster: r }))
+        .catch(() => null), // one team failing shouldn't break search for everyone
+    ),
+  );
+
+  const players: Player[] = [];
+  const seen = new Set<string>();
+  for (const entry of rosters) {
+    if (!entry) continue;
+    for (const group of entry.roster.athletes) {
+      if (!ROSTER_GROUPS.includes(group.position)) continue;
+      for (const a of group.items) {
+        let pos = a.position?.abbreviation;
+        if (pos === "PK") pos = "K";
+        if (pos === "FB") pos = "RB";
+        if (!pos || !FANTASY_POSITIONS.includes(pos as FantasyPosition) || seen.has(a.id)) continue;
+        seen.add(a.id);
+        const injury = a.injuries?.[0]?.status ?? (group.position === "injuredReserveOrOut" ? "Out" : null);
+        players.push({
+          id: a.id,
+          name: a.displayName,
+          position: pos as FantasyPosition,
+          jersey: a.jersey ?? null,
+          headshot: a.headshot?.href ?? null,
+          teamId: entry.team.id,
+          teamAbbr: entry.team.abbr,
+          teamName: entry.team.name,
+          teamLogo: entry.team.logo,
+          injury,
+        });
+      }
+    }
+  }
+  if (players.length > 0) playerCache = { at: Date.now(), players };
+  return players;
+}
+
+/** Lowercase and strip accents/punctuation so "Ja'Marr" matches "jamarr". */
+function simplify(s: string) {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, "");
+}
+
+const POSITION_ORDER: Record<FantasyPosition, number> = { QB: 0, RB: 1, WR: 2, TE: 3, K: 4 };
+
+export async function searchPlayers(opts: { q?: string; team?: string; position?: string; limit?: number }) {
+  const all = await getAllPlayers();
+  const q = simplify(opts.q ?? "").trim();
+  const team = opts.team?.toUpperCase();
+  const pos = opts.position?.toUpperCase();
+
+  const scored = all.flatMap((p) => {
+    if (team && p.teamAbbr !== team) return [];
+    if (pos && p.position !== pos) return [];
+    if (!q) return [{ p, score: 0 }];
+    const name = simplify(p.name);
+    // Best: name starts with it; then last name starts with it; then contains it.
+    const score = name.startsWith(q) ? 0 : name.split(" ").some((w) => w.startsWith(q)) ? 1 : name.includes(q) ? 2 : -1;
+    return score < 0 ? [] : [{ p, score }];
+  });
+
+  scored.sort(
+    (a, b) =>
+      a.score - b.score ||
+      POSITION_ORDER[a.p.position] - POSITION_ORDER[b.p.position] ||
+      a.p.name.localeCompare(b.p.name),
+  );
+  return { total: scored.length, players: scored.slice(0, opts.limit ?? 40).map((s) => s.p) };
+}

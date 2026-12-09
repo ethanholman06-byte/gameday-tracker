@@ -59,6 +59,8 @@ their live stat lines and fantasy points across every game, with no fantasy leag
       (github.com/ethanholman06-byte/gameday-tracker), Supabase connected (reusing the existing
       project; tables from `supabase/schema.sql` created Dec 9), Vercel project with both
       environment variables, daily keep-alive cron so Supabase never pauses.
+      Live at https://gameday-tracker-tau.vercel.app (Next.js upgraded to 15.5.29 after Vercel
+      blocked 15.5.4 for CVE-2025-66478).
 - [ ] **Loop 1 — Scoreboard (Use Case 2):** this week's games as cards (teams, logos, score,
       quarter, clock / final / kickoff time), week picker, auto-refresh every 30 s while live.
 - [ ] **Loop 2 — Box score (Use Case 2):** tap a game → passing, rushing, receiving tables.

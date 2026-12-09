@@ -55,9 +55,10 @@ their live stat lines and fantasy points across every game, with no fantasy leag
 | Fumble lost | −2 |
 
 ## Build in small loops (Explore → Plan → Code → Commit → Push each time)
-- [ ] **Loop 0 — Setup:** Next.js app in this folder, public GitHub repo, Supabase connected
-      (reuse the existing project, which already has email login with no confirmation),
-      first Vercel deploy (a page with the footer), daily keep-alive so Supabase never pauses.
+- [x] **Loop 0 — Setup:** Next.js app in this folder, public GitHub repo
+      (github.com/ethanholman06-byte/gameday-tracker), Supabase connected (reusing the existing
+      project; tables from `supabase/schema.sql` created Dec 9), Vercel project with both
+      environment variables, daily keep-alive cron so Supabase never pauses.
 - [ ] **Loop 1 — Scoreboard (Use Case 2):** this week's games as cards (teams, logos, score,
       quarter, clock / final / kickoff time), week picker, auto-refresh every 30 s while live.
 - [ ] **Loop 2 — Box score (Use Case 2):** tap a game → passing, rushing, receiving tables.

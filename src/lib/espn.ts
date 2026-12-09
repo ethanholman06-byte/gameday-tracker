@@ -198,3 +198,211 @@ export async function getScoreboard(opts: { week?: number; seasonType?: number }
     games,
   };
 }
+
+// ---------- Box score (one game) ----------
+
+export type StatRow = {
+  playerId: string;
+  name: string;
+  jersey: string | null;
+  headshot: string | null;
+  stats: string[]; // same order as the table's labels
+};
+
+export type StatTable = {
+  key: string; // "passing", "rushing", ...
+  title: string; // "Passing"
+  labels: string[]; // ["C/ATT", "YDS", ...]
+  rows: StatRow[];
+  totals: string[];
+};
+
+export type TeamBox = {
+  team: TeamSide;
+  quarters: string[]; // points per quarter (and OT)
+  tables: StatTable[];
+};
+
+export type GameSummary = {
+  id: string;
+  date: string;
+  state: GameState;
+  statusText: string;
+  venue: string | null;
+  broadcast: string | null;
+  away: TeamBox;
+  home: TeamBox;
+  teamStats: { label: string; away: string; home: string }[];
+  scoringPlays: {
+    id: string;
+    teamId: string;
+    quarter: number;
+    clock: string;
+    type: string; // "TD", "FG", ...
+    text: string;
+    awayScore: number;
+    homeScore: number;
+  }[];
+};
+
+type RawAthleteGroup = {
+  name: string;
+  labels?: string[];
+  totals?: string[];
+  athletes: {
+    athlete: { id: string; displayName: string; jersey?: string; headshot?: { href?: string } };
+    stats: string[];
+  }[];
+};
+
+type RawSummary = {
+  header: {
+    competitions: {
+      date: string;
+      status: { type: { state: GameState; shortDetail: string } };
+      broadcasts?: { media?: { shortName?: string } }[];
+      competitors: {
+        homeAway: "home" | "away";
+        winner?: boolean;
+        score?: string;
+        linescores?: { displayValue: string }[];
+        record?: { type: string; summary: string }[];
+        team: {
+          id: string;
+          abbreviation: string;
+          displayName: string;
+          name?: string;
+          color?: string;
+          logos?: { href: string; rel: string[] }[];
+        };
+      }[];
+    }[];
+  };
+  gameInfo?: { venue?: { fullName?: string } };
+  boxscore?: {
+    teams?: { team: { id: string }; statistics?: { label: string; displayValue: string }[] }[];
+    players?: { team: { id: string }; statistics: RawAthleteGroup[] }[];
+  };
+  scoringPlays?: {
+    id: string;
+    text: string;
+    awayScore: number;
+    homeScore: number;
+    period: { number: number };
+    clock?: { displayValue?: string };
+    type?: { abbreviation?: string };
+    team?: { id: string };
+  }[];
+};
+
+const TABLE_TITLES: Record<string, string> = {
+  passing: "Passing",
+  rushing: "Rushing",
+  receiving: "Receiving",
+  fumbles: "Fumbles",
+  defensive: "Defense",
+  interceptions: "Interceptions",
+  kickReturns: "Kick returns",
+  puntReturns: "Punt returns",
+  kicking: "Kicking",
+  punting: "Punting",
+};
+
+// Team stats worth comparing side by side (ESPN sends ~25).
+const TEAM_STAT_LABELS = [
+  "Total Yards",
+  "Passing",
+  "Rushing",
+  "1st Downs",
+  "3rd down efficiency",
+  "Red Zone (Made-Att)",
+  "Turnovers",
+  "Penalties",
+  "Possession",
+];
+
+/** Full box score for one game. Returns null if ESPN has no game with that id. */
+export async function getGameSummary(eventId: string): Promise<GameSummary | null> {
+  if (!/^\d+$/.test(eventId)) return null;
+  let raw: RawSummary;
+  try {
+    raw = await espnFetch<RawSummary>(`/summary?event=${eventId}`, 15);
+  } catch (e) {
+    if (e instanceof EspnError && /\((400|404)\)/.test(e.message)) return null;
+    throw e;
+  }
+  const comp = raw.header?.competitions?.[0];
+  if (!comp) return null;
+  const state = comp.status.type.state;
+
+  const boxFor = (side: "home" | "away"): TeamBox => {
+    const c = comp.competitors.find((x) => x.homeAway === side);
+    const t = c?.team;
+    const team: TeamSide = {
+      id: t?.id ?? "",
+      abbr: t?.abbreviation ?? "TBD",
+      name: t?.name ?? t?.abbreviation ?? "TBD",
+      fullName: t?.displayName ?? "To be determined",
+      logo: t?.logos?.find((l) => l.rel.includes("dark"))?.href ?? t?.logos?.[0]?.href ?? "",
+      color: t?.color ?? "333333",
+      score: state === "pre" || c?.score == null ? null : Number(c.score),
+      record: c?.record?.find((r) => r.type === "total")?.summary ?? null,
+      winner: Boolean(c?.winner),
+    };
+    const groups = raw.boxscore?.players?.find((p) => p.team.id === team.id)?.statistics ?? [];
+    const tables: StatTable[] = groups
+      .filter((g) => g.athletes.length > 0)
+      .map((g) => ({
+        key: g.name,
+        title: TABLE_TITLES[g.name] ?? g.name,
+        labels: g.labels ?? [],
+        totals: g.totals ?? [],
+        rows: g.athletes.map((a) => ({
+          playerId: a.athlete.id,
+          name: a.athlete.displayName,
+          jersey: a.athlete.jersey ?? null,
+          headshot: a.athlete.headshot?.href ?? null,
+          stats: a.stats,
+        })),
+      }));
+    return { team, quarters: (c?.linescores ?? []).map((l) => l.displayValue), tables };
+  };
+
+  const away = boxFor("away");
+  const home = boxFor("home");
+
+  const statsFor = (teamId: string) =>
+    raw.boxscore?.teams?.find((t) => t.team.id === teamId)?.statistics ?? [];
+  const awayStats = statsFor(away.team.id);
+  const homeStats = statsFor(home.team.id);
+  const teamStats =
+    state === "pre"
+      ? [] // before kickoff ESPN sends season averages here, not game stats
+      : TEAM_STAT_LABELS.flatMap((label) => {
+          const a = awayStats.find((s) => s.label === label)?.displayValue;
+          const h = homeStats.find((s) => s.label === label)?.displayValue;
+          return a != null && h != null ? [{ label, away: a, home: h }] : [];
+        });
+
+  return {
+    id: eventId,
+    date: comp.date,
+    state,
+    statusText: comp.status.type.shortDetail,
+    venue: raw.gameInfo?.venue?.fullName ?? null,
+    broadcast: comp.broadcasts?.[0]?.media?.shortName ?? null,
+    away,
+    home,
+    teamStats,
+    scoringPlays: (raw.scoringPlays ?? []).map((p) => ({
+      id: p.id,
+      teamId: p.team?.id ?? "",
+      quarter: p.period.number,
+      clock: p.clock?.displayValue ?? "",
+      type: p.type?.abbreviation ?? "",
+      text: p.text,
+      awayScore: p.awayScore,
+      homeScore: p.homeScore,
+    })),
+  };
+}

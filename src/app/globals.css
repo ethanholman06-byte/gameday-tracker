@@ -55,3 +55,58 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; letter-spacing: -0.02em; text-wrap: bal
 .stack { display: grid; gap: 12px; }
 
 .site-footer { text-align: center; color: var(--muted); font-size: .9rem; padding: 20px 0 28px; border-top: 1px solid var(--line); }
+
+/* ---------- Shared bits ---------- */
+.muted { color: var(--muted); }
+.small { font-size: .82rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.btn {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px;
+  background: var(--gold); color: #1a1300; font-weight: 700; text-decoration: none; border: 0; cursor: pointer;
+}
+.notice p { color: var(--muted); margin: 6px 0 14px; }
+.icon-btn, .text-btn, .week-select select {
+  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; min-height: 44px; cursor: pointer;
+}
+.icon-btn { width: 44px; font-size: 1.5rem; line-height: 1; }
+.icon-btn:disabled, .text-btn:disabled { opacity: .4; cursor: default; }
+.text-btn { padding: 0 14px; font-weight: 600; font-size: .9rem; }
+
+/* ---------- Scoreboard ---------- */
+.week-bar { display: flex; gap: 8px; align-items: center; }
+.week-select { flex: 1; }
+.week-select select { width: 100%; padding: 0 14px; font-weight: 700; font-size: 1rem; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+.refresh-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .9rem; }
+.refresh-row > .muted { flex: 1; }
+.live-pill { display: inline-flex; align-items: center; gap: 6px; color: var(--live); font-weight: 700; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); display: inline-block; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+.day { margin-top: 8px; }
+.day-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+.game-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+.game-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 6px; }
+.game-card.is-live { border-color: color-mix(in srgb, var(--live) 55%, var(--line)); }
+.game-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; }
+.status { font-size: .85rem; font-weight: 700; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.status.live { color: var(--live); }
+.status.final { color: var(--text); }
+
+.team-row { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 10px; }
+.team-row.lost { opacity: .55; }
+.team-chip { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--panel-2); box-shadow: inset 0 -3px 0 var(--team, var(--line)); }
+.team-chip img { width: 28px; height: 28px; object-fit: contain; }
+.team-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ball { color: var(--gold); margin-left: 6px; font-size: .7rem; vertical-align: middle; }
+.score { font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+
+.situation { font-size: .82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; display: flex; gap: 8px; align-items: center; }
+.situation.red-zone { color: var(--text); }
+.rz { background: var(--live); color: #fff; font-weight: 700; font-size: .7rem; padding: 2px 6px; border-radius: 6px; text-transform: uppercase; letter-spacing: .04em; }
+.bye { font-size: .9rem; }

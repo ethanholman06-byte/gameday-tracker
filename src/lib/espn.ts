@@ -62,6 +62,7 @@ type RawTeam = {
   shortDisplayName: string;
   color?: string;
   logo?: string;
+  logoDark?: string;
 };
 
 type RawCompetitor = {
@@ -124,7 +125,7 @@ function toTeamSide(c: RawCompetitor | undefined, state: GameState): TeamSide {
     abbr: t?.abbreviation ?? "TBD",
     name: t?.shortDisplayName ?? "TBD",
     fullName: t?.displayName ?? "To be determined",
-    logo: t?.logo ?? "",
+    logo: t?.logoDark ?? t?.logo ?? "", // dark-background version reads better on our dark cards
     color: t?.color ?? "333333",
     score: state === "pre" || c?.score == null ? null : Number(c.score),
     record: c?.records?.find((r) => r.type === "total")?.summary ?? null,
@@ -192,7 +193,7 @@ export async function getScoreboard(opts: { week?: number; seasonType?: number }
     byeTeams: (raw.week.teamsOnBye ?? []).map((t) => ({
       abbr: t.abbreviation,
       name: t.shortDisplayName,
-      logo: t.logo ?? "",
+      logo: t.logoDark ?? t.logo ?? "",
     })),
     games,
   };

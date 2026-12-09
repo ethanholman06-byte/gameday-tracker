@@ -195,3 +195,18 @@ table.compare tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(-
 .switch-mode { text-align: center; color: var(--muted); margin: 14px 0 0; }
 .switch-mode a { color: var(--muted); }
 .link-like { font: inherit; background: none; border: 0; color: var(--gold); font-weight: 700; cursor: pointer; padding: 8px 2px; }
+.settings-form { max-width: 520px; }
+.form input:disabled { color: var(--muted); }
+
+/* Phones: logo + avatar on the first row, page links on the second. */
+.signout-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; max-width: 520px; }
+@media (max-width: 600px) {
+  .site-header { row-gap: 4px; }
+  .site-header .brand { order: 1; }
+  .site-header .account, .site-header .account-slot, .site-header > .btn { order: 2; margin-left: auto; }
+  .site-header nav { order: 3; width: 100%; margin-left: -12px; }
+  .account-label, .account .text-btn { display: none; }
+}
+.text-btn { white-space: nowrap; }
+.account-name { max-width: 150px; }
+@media (max-width: 860px) { .account-label { display: none; } }

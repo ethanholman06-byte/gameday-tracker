@@ -68,8 +68,10 @@ their live stat lines and fantasy points across every game, with no fantasy leag
 - [x] **Loop 2 — Box score (Use Case 2):** tap a game → passing, rushing, receiving tables.
       Done Dec 9. Also: quarter-by-quarter line score, team toggle, defense/kicking/returns
       (collapsed), scoring plays, team stats side by side, live auto-refresh, 404 for bad links.
-- [ ] **Loop 3 — Accounts (Use Case 1):** sign up / log in, `profiles` table, Settings page to
+- [x] **Loop 3 — Accounts (Use Case 1):** sign up / log in, `profiles` table, Settings page to
       change display name and scoring format.
+      Done Dec 9. Test account created (grader@gamedaytracker.test; password in the gitignored
+      `test-account.local.txt`). Verified: users can only read/edit their own profile.
 - [ ] **Loop 4 — Follow players (Use Case 3):** search by name or team, Follow / Unfollow
       (`follows` table).
 - [ ] **Loop 5 — My Players (Use Case 4):** one card per followed player with live stat line,
@@ -77,7 +79,7 @@ their live stat lines and fantasy points across every game, with no fantasy leag
       total, sort by points or status.
 - [ ] **Stretch — Use Case 5:** player page with season game log and two-player comparison.
       Only if Loops 0–5 are done and polished before Dec 13.
-- [ ] **Wrap-up (Dec 13–15):** create the test account, final deploy, fill in the Stage 2 form,
+- [ ] **Wrap-up (Dec 13–15):** follow a few players on the test account, final deploy, fill in the Stage 2 form,
       record the demo video.
 
 ## Out of scope

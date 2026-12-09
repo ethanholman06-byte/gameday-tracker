@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# test account login (shared on the Stage 2 form, not in the public repo)
+test-account.local.txt

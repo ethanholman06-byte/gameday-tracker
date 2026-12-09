@@ -65,7 +65,9 @@ their live stat lines and fantasy points across every game, with no fantasy leag
       quarter, clock / final / kickoff time), week picker, auto-refresh every 30 s while live.
       Done Dec 9. Also shows records, TV network, who has the ball, down & distance, red zone,
       bye teams, kickoff in the viewer's time zone. Live view still to be watched on Thu Dec 10.
-- [ ] **Loop 2 — Box score (Use Case 2):** tap a game → passing, rushing, receiving tables.
+- [x] **Loop 2 — Box score (Use Case 2):** tap a game → passing, rushing, receiving tables.
+      Done Dec 9. Also: quarter-by-quarter line score, team toggle, defense/kicking/returns
+      (collapsed), scoring plays, team stats side by side, live auto-refresh, 404 for bad links.
 - [ ] **Loop 3 — Accounts (Use Case 1):** sign up / log in, `profiles` table, Settings page to
       change display name and scoring format.
 - [ ] **Loop 4 — Follow players (Use Case 3):** search by name or team, Follow / Unfollow

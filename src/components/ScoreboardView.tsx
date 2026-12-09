@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Game, Scoreboard, TeamSide } from "@/lib/espn";
 
@@ -164,7 +165,7 @@ function GameCard({ game, timeZone }: { game: Game; timeZone: string }) {
   }
 
   return (
-    <article className={`game-card ${state === "in" ? "is-live" : ""}`}>
+    <Link href={`/game/${game.id}`} className={`game-card ${state === "in" ? "is-live" : ""}`}>
       <div className="game-top">
         {status}
         {game.broadcast && <span className="muted small">{game.broadcast}</span>}
@@ -177,7 +178,7 @@ function GameCard({ game, timeZone }: { game: Game; timeZone: string }) {
           {situation.isRedZone && <span className="rz">Red zone</span>}
         </div>
       )}
-    </article>
+    </Link>
   );
 }
 

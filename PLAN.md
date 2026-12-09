@@ -1,0 +1,85 @@
+# GameDay Tracker — Plan
+
+Live NFL scores, box scores and a personal **My Players** dashboard with live fantasy points.
+Source of truth for the idea: `MIS325_Stage1 submission EthanHolman.docx` (Stage 1, Nov 20 2026).
+
+## Deadlines and deliverables (from the Project Guide, Stage 2 form and Project Checklist)
+- **Stage 2 due Tuesday, Dec 15, 2026.** Submit:
+  - Stage 2 form (Word, up to 4 pages): app link (Vercel URL), GitHub repo link, repo public?,
+    footer has "Made for MIS325"?, test account, video submitted?, then sections 1–5:
+    Final Project Idea · Target Users and Usefulness · Benchmarking and Improvements ·
+    Implemented Use Cases and Data Flow · Reflection.
+  - Demo video, up to 5 minutes, walking through each use case.
+- App must be hosted on **Vercel** (a Claude Artifact link does not count), code in a
+  **public** GitHub repo, stack **Next.js + GitHub + Vercel (+ Supabase)**.
+- Test account (email + password) so the grader can try every feature.
+- **Keep Supabase active until Dec 22**: free projects pause after 7 days with no activity
+  (this already happened once, Dec 9). Plan: a small daily keep-alive job on Vercel.
+- Supabase has scheduled maintenance **Dec 15, 06:15–07:15** — don't record the demo then.
+- Grading: originality, usefulness, differentiation, use cases & data flow, functionality,
+  completeness, UI/UX quality, reflection. A smaller app whose core features fully work beats
+  a bigger unfinished one.
+- Reflection notes to collect while building: what changed from Stage 1 and why, where AI fell
+  short and how it was fixed, how the AI was directed, what to improve with more time.
+- Example finished app from the instructor: https://mis325.vercel.app/
+
+## Goal
+One screen that answers "How are my players doing right now?" — follow any NFL players and see
+their live stat lines and fantasy points across every game, with no fantasy league required.
+
+## Tech spec
+- **Next.js** (App Router, TypeScript), mobile-first, dark card-based look.
+- **Data:** ESPN's free public feeds (no key). Displayed, never stored.
+  All ESPN code lives in one file (`src/lib/espn.ts`) so it is easy to fix or replace.
+  - Scoreboard: `site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard` (`?seasontype=2&week=N`)
+  - Game box score: `.../nfl/summary?event=<gameId>` (passing, rushing, receiving, fumbles…)
+  - Team roster: `.../nfl/teams/<teamId>/roster` (names, positions, headshots)
+  - Checked working on Dec 9, 2026 (2026 season, week 14 upcoming).
+- **Supabase:** login (email + password, no email confirmation) and two tables:
+  - `profiles` — user_id, display_name, scoring_format (`standard` | `half_ppr` | `ppr`)
+  - `follows` — user_id, player_id, name, team, position
+  - Row Level Security: each user only reads and changes their own rows.
+- **Hosting:** Vercel, deployed from a **public** GitHub repo (required for submission).
+- Footer on every page: "Made for MIS325."
+- Keep a working **test account** for grading.
+
+## Fantasy scoring
+| Stat | Points |
+|---|---|
+| Passing yards | 1 per 25 (0.04 each) |
+| Passing TD | 4 |
+| Interception thrown | −2 |
+| Rushing / receiving yards | 1 per 10 (0.1 each) |
+| Rushing / receiving TD | 6 |
+| Reception | 0 Standard · 0.5 Half-PPR · 1 PPR |
+| Fumble lost | −2 |
+
+## Build in small loops (Explore → Plan → Code → Commit → Push each time)
+- [ ] **Loop 0 — Setup:** Next.js app in this folder, public GitHub repo, Supabase connected
+      (reuse the existing project, which already has email login with no confirmation),
+      first Vercel deploy (a page with the footer), daily keep-alive so Supabase never pauses.
+- [ ] **Loop 1 — Scoreboard (Use Case 2):** this week's games as cards (teams, logos, score,
+      quarter, clock / final / kickoff time), week picker, auto-refresh every 30 s while live.
+- [ ] **Loop 2 — Box score (Use Case 2):** tap a game → passing, rushing, receiving tables.
+- [ ] **Loop 3 — Accounts (Use Case 1):** sign up / log in, `profiles` table, Settings page to
+      change display name and scoring format.
+- [ ] **Loop 4 — Follow players (Use Case 3):** search by name or team, Follow / Unfollow
+      (`follows` table).
+- [ ] **Loop 5 — My Players (Use Case 4):** one card per followed player with live stat line,
+      fantasy points in the user's format, game status (live / final / upcoming / bye), running
+      total, sort by points or status.
+- [ ] **Stretch — Use Case 5:** player page with season game log and two-player comparison.
+      Only if Loops 0–5 are done and polished before Dec 13.
+- [ ] **Wrap-up (Dec 13–15):** create the test account, final deploy, fill in the Stage 2 form,
+      record the demo video.
+
+## Out of scope
+Real's social feed, polls, collectible cards and currency; true streaming (we refresh instead);
+storing ESPN data.
+
+## Edge cases to handle
+- Player on a bye week or not playing → card says so, 0 points.
+- Game not started → "Kickoff Sun 1:00 PM", no stats yet.
+- ESPN feed down or changed → friendly error, rest of the app still works.
+- Player traded mid-season → follow by ESPN player ID, not team.
+- A follow for a player already followed → no duplicate rows.

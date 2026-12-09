@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import AccountMenu from "@/components/AccountMenu";
+import { AuthProvider } from "@/components/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,6 +20,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body>
+        <AuthProvider>
         <div className="shell">
           <header className="site-header">
             <Link href="/" className="brand">
@@ -29,10 +32,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <Link href="/my-players">My Players</Link>
               <Link href="/settings">Settings</Link>
             </nav>
+            <AccountMenu />
           </header>
           <main>{children}</main>
           <footer className="site-footer">Made for MIS325</footer>
         </div>
+        </AuthProvider>
       </body>
     </html>
   );

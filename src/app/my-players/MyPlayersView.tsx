@@ -1,19 +1,256 @@
 "use client";
 
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import RequireLogin from "@/components/RequireLogin";
-import { SCORING_FORMATS } from "@/lib/profile";
+import PlayerAvatar from "@/components/PlayerAvatar";
 import { useAuth } from "@/components/AuthProvider";
+import { useFollows, type Follow } from "@/components/useFollows";
+import { supabase } from "@/lib/supabase";
+import { SCORING_FORMATS, type ScoringFormat } from "@/lib/profile";
+import { fantasyPoints, pointsBreakdown, statSummary } from "@/lib/fantasy";
+import type { MyPlayerResult, MyPlayersResponse } from "@/lib/espn";
+
+const REFRESH_MS = 30_000;
+type SortBy = "points" | "status";
+const STATUS_ORDER = { in: 0, post: 1, pre: 2, bye: 3 } as const;
 
 export default function MyPlayersView() {
-  const { profile } = useAuth();
-  const format = SCORING_FORMATS.find((f) => f.value === profile?.scoring_format)?.label ?? "PPR";
   return (
     <RequireLogin message="Make an account to follow players and see their fantasy points live.">
-      {() => (
-        <div className="card">
-          Following players is coming next. Your points will use <strong>{format}</strong> scoring.
-        </div>
-      )}
+      {() => <Dashboard />}
     </RequireLogin>
+  );
+}
+
+function Dashboard() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { session, profile, refreshProfile } = useAuth();
+  const { follows, error: followError, unfollow } = useFollows();
+  const format: ScoringFormat = profile?.scoring_format ?? "ppr";
+
+  const week = Number(params.get("week")) || undefined;
+  const seasonType = Number(params.get("seasontype")) || undefined;
+
+  const [data, setData] = useState<MyPlayersResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [sortBy, setSortBy] = useState<SortBy>("points");
+  const [timeZone, setTimeZone] = useState("America/New_York");
+  useEffect(() => setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
+
+  // e.g. "3139477:KC,4362628:CIN" — changes only when follows change
+  const playersParam = useMemo(
+    () => follows?.filter((f) => !f.id.startsWith("temp-")).map((f) => `${f.player_id}:${f.team ?? ""}`).join(",") ?? null,
+    [follows],
+  );
+
+  const load = useCallback(async () => {
+    if (playersParam === null) return;
+    try {
+      const qs = new URLSearchParams({ players: playersParam });
+      if (week) qs.set("week", String(week));
+      if (seasonType) qs.set("seasontype", String(seasonType));
+      const res = await fetch(`/api/my-players?${qs}`, { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      setData(json);
+      setUpdatedAt(new Date());
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "Couldn't load live stats.");
+    }
+  }, [playersParam, week, seasonType]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const live =
+    data?.players.some(
+      (p) => p.game && (p.game.state === "in" || (p.game.state === "pre" && new Date(p.game.date).getTime() - Date.now() < 10 * 60_000)),
+    ) ?? false;
+  useEffect(() => {
+    if (!live) return;
+    const id = setInterval(() => document.visibilityState === "visible" && load(), REFRESH_MS);
+    return () => clearInterval(id);
+  }, [live, load]);
+
+  async function changeFormat(f: ScoringFormat) {
+    if (!supabase || !session || f === format) return;
+    await supabase.from("profiles").upsert({ id: session.user.id, scoring_format: f, updated_at: new Date().toISOString() });
+    await refreshProfile();
+  }
+
+  const goToWeek = (i: number) => {
+    const w = data?.weeks[i];
+    if (w) router.replace(`${pathname}?seasontype=${w.seasonType}&week=${w.week}`, { scroll: false });
+  };
+
+  if (follows === null) return <div className="card muted">Loading your players…</div>;
+
+  if (follows.length === 0) {
+    return (
+      <div className="card empty">
+        <strong>You aren&apos;t following anyone yet.</strong>
+        <p className="muted">Follow a few players and their live stats and fantasy points will show up here.</p>
+        <Link className="btn" href="/players">Find players</Link>
+      </div>
+    );
+  }
+
+  // Combine each follow with its live result.
+  const resultById = new Map(data?.players.map((p) => [p.playerId, p]));
+  const rows = follows.map((f) => {
+    const r = resultById.get(f.player_id);
+    const pts = r?.stats ? fantasyPoints(r.stats, format) : 0;
+    return { f, r, pts };
+  });
+  const statusKey = (r?: MyPlayerResult) => (r?.game ? r.game.state : "bye");
+  rows.sort((a, b) =>
+    sortBy === "points"
+      ? b.pts - a.pts || a.f.name.localeCompare(b.f.name)
+      : STATUS_ORDER[statusKey(a.r)] - STATUS_ORDER[statusKey(b.r)] || b.pts - a.pts,
+  );
+
+  const total = Math.round(rows.reduce((s, x) => s + x.pts, 0) * 100) / 100;
+  const liveCount = rows.filter((x) => x.r?.game?.state === "in").length;
+  const weekIndex = data ? data.weeks.findIndex((w) => w.seasonType === data.seasonType && w.week === data.week) : -1;
+
+  return (
+    <div className="stack">
+      <section className="card total-card">
+        <div>
+          <span className="muted small">{data ? data.weekLabel : "This week"} · {SCORING_FORMATS.find((f) => f.value === format)?.label}</span>
+          <div className="total-points">
+            {data ? total.toFixed(1) : "–"} <span className="muted">pts</span>
+          </div>
+          <span className="muted small">
+            {liveCount > 0 ? (
+              <span className="live-pill"><span className="live-dot" /> {liveCount} playing now</span>
+            ) : (
+              `${follows.length} player${follows.length === 1 ? "" : "s"}`
+            )}
+            {updatedAt && ` · updated ${updatedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
+            {live && " · auto-updating"}
+          </span>
+        </div>
+        {data && (
+          <div className="week-bar compact">
+            <button className="icon-btn" onClick={() => goToWeek(weekIndex - 1)} disabled={weekIndex <= 0} aria-label="Previous week">‹</button>
+            <label className="week-select">
+              <span className="sr-only">Choose a week</span>
+              <select value={weekIndex} onChange={(e) => goToWeek(Number(e.target.value))}>
+                {weekIndex === -1 && <option value={-1}>{data.weekLabel}</option>}
+                {data.weeks.map((w, i) => <option key={`${w.seasonType}-${w.week}`} value={i}>{w.label}</option>)}
+              </select>
+            </label>
+            <button className="icon-btn" onClick={() => goToWeek(weekIndex + 1)} disabled={weekIndex === -1 || weekIndex >= data.weeks.length - 1} aria-label="Next week">›</button>
+          </div>
+        )}
+      </section>
+
+      <div className="toolbar">
+        <div className="seg small-seg" role="group" aria-label="Scoring format">
+          {SCORING_FORMATS.map((f) => (
+            <button key={f.value} className={format === f.value ? "on" : ""} aria-pressed={format === f.value} onClick={() => changeFormat(f.value)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <label className="sort">
+          <span className="muted small">Sort</span>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)}>
+            <option value="points">Most points</option>
+            <option value="status">Game status</option>
+          </select>
+        </label>
+      </div>
+
+      {error && <p className="form-error" role="alert">{error}{data ? " Showing the last stats we had." : ""}</p>}
+      {followError && <p className="form-error" role="alert">{followError}</p>}
+
+      <ul className="player-list">
+        {rows.map(({ f, r, pts }) => (
+          <PlayerCard key={f.player_id} follow={f} result={r} points={pts} format={format} loading={!data} timeZone={timeZone} onUnfollow={() => unfollow(f.player_id)} />
+        ))}
+      </ul>
+
+      <Link href="/players" className="text-btn link-btn add-more">+ Follow more players</Link>
+    </div>
+  );
+}
+
+function PlayerCard({
+  follow: f,
+  result: r,
+  points,
+  format,
+  loading,
+  timeZone,
+  onUnfollow,
+}: {
+  follow: Follow;
+  result?: MyPlayerResult;
+  points: number;
+  format: ScoringFormat;
+  loading: boolean;
+  timeZone: string;
+  onUnfollow: () => void;
+}) {
+  const g = r?.game;
+  const team = r?.teamAbbr ?? f.team;
+  let gameLine: React.ReactNode = loading ? "Loading…" : "Bye week";
+  if (g) {
+    const opp = `${g.homeAway === "home" ? "vs" : "@"} ${g.opponent.abbr}`;
+    const score = g.teamScore != null && g.oppScore != null ? `${g.teamScore}–${g.oppScore}` : "";
+    if (g.state === "in") {
+      gameLine = <><span className="status live"><span className="live-dot" /> {g.statusText}</span> {opp} · {score}</>;
+    } else if (g.state === "post") {
+      const result = g.teamScore! > g.oppScore! ? "W" : g.teamScore! < g.oppScore! ? "L" : "T";
+      gameLine = `Final · ${result} ${score} ${opp}`;
+    } else {
+      const when = new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone }).format(new Date(g.date));
+      gameLine = `${when} ${opp}`;
+    }
+  }
+  const started = g && g.state !== "pre";
+  const breakdown = r?.stats ? pointsBreakdown(r.stats, format) : [];
+
+  return (
+    <li className={`player-row my-player ${g?.state === "in" ? "is-live" : ""}`}>
+      <PlayerAvatar name={f.name} headshot={f.headshot} />
+      <div className="player-info">
+        <strong>{f.name}</strong>
+        <span className="muted small">
+          <span className="pos-tag">{f.position}</span> {team}
+          {r?.injury && <span className="injury inline">{r.injury}</span>}
+        </span>
+        <span className="small game-line">
+          {g ? <Link href={`/game/${g.id}`}>{gameLine}</Link> : gameLine}
+        </span>
+        {started && (
+          <span className="small stat-line">{r?.stats ? statSummary(r.stats) : "No stats yet"}</span>
+        )}
+        {breakdown.length > 0 && (
+          <details className="breakdown">
+            <summary>How it adds up</summary>
+            <ul>
+              {breakdown.map((b) => (
+                <li key={b.label}><span>{b.label}</span><span>{b.pts > 0 ? "+" : ""}{Math.round(b.pts * 100) / 100}</span></li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+      <div className="points-col">
+        <span className={`points ${started ? "" : "muted"}`}>{points.toFixed(1)}</span>
+        <span className="muted small">pts</span>
+        <button className="unfollow" onClick={onUnfollow} aria-label={`Unfollow ${f.name}`} title="Unfollow">Unfollow</button>
+      </div>
+    </li>
   );
 }

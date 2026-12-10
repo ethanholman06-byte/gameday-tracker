@@ -81,9 +81,12 @@ their live stat lines and fantasy points across every game, with no fantasy leag
       dropdown, position chips (QB/RB/WR/TE/K), injury tags, instant Follow/Unfollow. Verified:
       duplicates blocked, can't follow for another user, logged-out visitors sent to log in.
       Test account follows Keenan Allen, Ja'Marr Chase, Patrick Mahomes.
-- [ ] **Loop 5 — My Players (Use Case 4):** one card per followed player with live stat line,
+- [x] **Loop 5 — My Players (Use Case 4):** one card per followed player with live stat line,
       fantasy points in the user's format, game status (live / final / upcoming / bye), running
       total, sort by points or status.
+      Done Dec 9. Also: week picker (show any past week's points), one-tap format switch that
+      recalculates instantly and saves to the profile, "How it adds up" breakdown per player,
+      links to the game page, Unfollow, empty state. Checked by hand vs Week 13 box scores.
 - [ ] **Stretch — Use Case 5:** player page with season game log and two-player comparison.
       Only if Loops 0–5 are done and polished before Dec 13.
 - [ ] **Wrap-up (Dec 13–15):** follow a few players on the test account, final deploy, fill in the Stage 2 form,

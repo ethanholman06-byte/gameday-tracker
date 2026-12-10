@@ -4,6 +4,8 @@
  * uses the clean types below. If ESPN changes, this is the only file to fix.
  */
 
+import { EMPTY_LINE, type StatLine } from "./fantasy";
+
 const BASE = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
 
 // ---------- Types the app uses ----------
@@ -540,4 +542,156 @@ export async function searchPlayers(opts: { q?: string; team?: string; position?
       a.p.name.localeCompare(b.p.name),
   );
   return { total: scored.length, players: scored.slice(0, opts.limit ?? 40).map((s) => s.p) };
+}
+
+// ---------- My Players: each followed player's game + stats this week ----------
+
+export type MyPlayerGame = {
+  id: string;
+  state: GameState;
+  statusText: string;
+  date: string;
+  homeAway: "home" | "away";
+  opponent: { abbr: string; logo: string };
+  teamScore: number | null;
+  oppScore: number | null;
+};
+
+export type MyPlayerResult = {
+  playerId: string;
+  teamAbbr: string | null; // their team right now (follows the player if traded)
+  injury: string | null;
+  game: MyPlayerGame | null; // null = no game this week (bye)
+  stats: StatLine | null; // null = game hasn't started, or they haven't recorded a stat
+};
+
+export type MyPlayersResponse = {
+  season: number;
+  seasonType: number;
+  week: number;
+  weekLabel: string;
+  weeks: WeekOption[];
+  players: MyPlayerResult[];
+};
+
+const toNum = (v: string | undefined) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+const splitMadeAtt = (v: string | undefined) => {
+  const [made, att] = (v ?? "").split("/").map(toNum);
+  return [made ?? 0, att ?? 0];
+};
+
+/** Pull one player's numbers out of a team's box score tables. */
+function statLineFor(box: TeamBox, playerId: string): StatLine | null {
+  const line: StatLine = { ...EMPTY_LINE };
+  let found = false;
+  for (const table of box.tables) {
+    const row = table.rows.find((r) => r.playerId === playerId);
+    if (!row) continue;
+    found = true;
+    const col = (label: string) => row.stats[table.labels.indexOf(label)];
+    switch (table.key) {
+      case "passing":
+        [line.passCmp, line.passAtt] = splitMadeAtt(col("C/ATT"));
+        line.passYds = toNum(col("YDS"));
+        line.passTD = toNum(col("TD"));
+        line.int = toNum(col("INT"));
+        break;
+      case "rushing":
+        line.rushAtt = toNum(col("CAR"));
+        line.rushYds = toNum(col("YDS"));
+        line.rushTD = toNum(col("TD"));
+        break;
+      case "receiving":
+        line.rec = toNum(col("REC"));
+        line.recYds = toNum(col("YDS"));
+        line.recTD = toNum(col("TD"));
+        line.targets = toNum(col("TGTS"));
+        break;
+      case "fumbles":
+        line.fumLost = toNum(col("LOST"));
+        break;
+      case "kicking":
+        [line.fgMade, line.fgAtt] = splitMadeAtt(col("FG"));
+        line.xpMade = splitMadeAtt(col("XP"))[0];
+        break;
+    }
+  }
+  return found ? line : null;
+}
+
+/**
+ * For each followed player: their team's game in the chosen week and their stats so far.
+ * `fallbackTeams` is the team saved when they were followed, used only if ESPN's
+ * roster lookup fails.
+ */
+export async function getMyPlayers(
+  players: { id: string; team: string | null }[],
+  opts: { week?: number; seasonType?: number } = {},
+): Promise<MyPlayersResponse> {
+  const [board, roster] = await Promise.all([
+    getScoreboard(opts),
+    getAllPlayers().catch(() => [] as Player[]),
+  ]);
+  const byId = new Map(roster.map((p) => [p.id, p]));
+
+  // Which game each team plays this week.
+  const gameByTeam = new Map<string, Game>();
+  for (const g of board.games) {
+    gameByTeam.set(g.away.abbr, g);
+    gameByTeam.set(g.home.abbr, g);
+  }
+
+  // Only download box scores for games that have started and include one of our players.
+  const teamFor = (p: { id: string; team: string | null }) => byId.get(p.id)?.teamAbbr ?? p.team;
+  const neededGames = new Set<string>();
+  for (const p of players) {
+    const g = gameByTeam.get(teamFor(p) ?? "");
+    if (g && g.state !== "pre") neededGames.add(g.id);
+  }
+  const summaries = new Map<string, GameSummary>();
+  await Promise.all(
+    [...neededGames].map(async (id) => {
+      const s = await getGameSummary(id).catch(() => null); // one bad game shouldn't break the page
+      if (s) summaries.set(id, s);
+    }),
+  );
+
+  const results: MyPlayerResult[] = players.map((p) => {
+    const teamAbbr = teamFor(p);
+    const g = teamAbbr ? gameByTeam.get(teamAbbr) : undefined;
+    const base = { playerId: p.id, teamAbbr: teamAbbr ?? null, injury: byId.get(p.id)?.injury ?? null };
+    if (!g) return { ...base, game: null, stats: null };
+
+    const isHome = g.home.abbr === teamAbbr;
+    const us = isHome ? g.home : g.away;
+    const them = isHome ? g.away : g.home;
+    const summary = summaries.get(g.id);
+    const box = summary ? (isHome ? summary.home : summary.away) : null;
+    return {
+      ...base,
+      game: {
+        id: g.id,
+        state: g.state,
+        statusText: g.statusText,
+        date: g.date,
+        homeAway: isHome ? "home" : "away",
+        opponent: { abbr: them.abbr, logo: them.logo },
+        teamScore: us.score,
+        oppScore: them.score,
+      },
+      stats: box ? statLineFor(box, p.id) : null,
+    };
+  });
+
+  return {
+    season: board.season,
+    seasonType: board.seasonType,
+    week: board.week,
+    weekLabel: board.weekLabel,
+    weeks: board.weeks,
+    players: results,
+  };
 }

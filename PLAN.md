@@ -53,6 +53,9 @@ their live stat lines and fantasy points across every game, with no fantasy leag
 | Rushing / receiving TD | 6 |
 | Reception | 0 Standard · 0.5 Half-PPR · 1 PPR |
 | Fumble lost | −2 |
+| Field goal made / extra point (kickers) | 3 / 1 |
+
+2-point conversions aren't in ESPN's box score, so they aren't counted.
 
 ## Build in small loops (Explore → Plan → Code → Commit → Push each time)
 - [x] **Loop 0 — Setup:** Next.js app in this folder, public GitHub repo

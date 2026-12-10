@@ -89,8 +89,32 @@ their live stat lines and fantasy points across every game, with no fantasy leag
       links to the game page, Unfollow, empty state. Checked by hand vs Week 13 box scores.
 - [ ] **Stretch — Use Case 5:** player page with season game log and two-player comparison.
       Only if Loops 0–5 are done and polished before Dec 13.
-- [ ] **Wrap-up (Dec 13–15):** follow a few players on the test account, final deploy, fill in the Stage 2 form,
-      record the demo video.
+- [ ] **Wrap-up (Dec 13–15):** final deploy, finish the Stage 2 form, record the demo video.
+      Stage 2 form drafted Dec 9: `../MIS325_Stage2 submission EthanHolman DRAFT.docx`
+      (4 pages incl. references; two yellow placeholders left; rewrite Reflection in my own words).
+
+## Where we left off (Dec 9) — next session
+Everything above is committed, pushed and live at https://gameday-tracker-tau.vercel.app.
+To run locally: the "gameday" dev server (port 3001) in `../.claude/launch.json`.
+
+**Thu Dec 10 — live game test: Vikings @ Patriots, 5:15 PM PT (Prime Video).**
+First chance to see the live features for real (everything so far was tested on finished or
+upcoming games). Check, and fix anything that breaks:
+- [ ] Scores page: game card turns LIVE (red) with quarter + clock, score changes on its own
+      within ~30 s, possession dot, down & distance, red-zone tag.
+- [ ] Game page: box score tables, line score and scoring plays fill in and update live.
+- [ ] My Players: follow a player in this game (e.g. a Vikings/Patriots QB or WR) and watch
+      their stat line and fantasy points rise without refreshing; total updates.
+- [ ] Phone check during the game (narrow width).
+- [ ] Write 1–2 sentences for the Stage 2 Reflection placeholder about how it went.
+
+**Still to do after that**
+- [ ] Test account follows Keenan Allen, Ja'Marr Chase, Patrick Mahomes — Josh Allen was swapped
+      for Keenan Allen in the browser on Dec 9; confirm that was intended.
+- [ ] Demo video script (≤ 5 min, the 4 use cases in the form's order; use Week 13 for real
+      points). Don't record Dec 15 06:15–07:15 (Supabase maintenance).
+- [ ] Optional stretch: player page + compare (Use Case 5).
+- [ ] Before submitting: answer "video submitted?" in the form, final check of the live site.
 
 ## Out of scope
 Real's social feed, polls, collectible cards and currency; true streaming (we refresh instead);

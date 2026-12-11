@@ -15,7 +15,11 @@ import { fantasyPoints, pointsBreakdown, statSummary } from "@/lib/fantasy";
 import type { MyPlayerResult, MyPlayersResponse } from "@/lib/espn";
 
 const REFRESH_MS = 30_000;
-type SortBy = "points" | "status";
+type SortBy = "position" | "points" | "status";
+const SORT_KEY = "gameday-sort";
+// Lineup order, like a fantasy roster.
+const POSITIONS = ["QB", "RB", "WR", "TE", "K"] as const;
+const POSITION_NAMES: Record<string, string> = { QB: "Quarterbacks", RB: "Running backs", WR: "Wide receivers", TE: "Tight ends", K: "Kickers" };
 const STATUS_ORDER = { in: 0, post: 1, pre: 2, bye: 3 } as const;
 
 export default function MyPlayersView() {
@@ -40,7 +44,16 @@ function Dashboard() {
   const [data, setData] = useState<MyPlayersResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-  const [sortBy, setSortBy] = useState<SortBy>("points");
+  const [sortBy, setSortBy] = useState<SortBy>("position");
+  // Remember the sort choice on this device.
+  useEffect(() => {
+    const saved = localStorage.getItem(SORT_KEY);
+    if (saved === "position" || saved === "points" || saved === "status") setSortBy(saved);
+  }, []);
+  const changeSort = (v: SortBy) => {
+    setSortBy(v);
+    localStorage.setItem(SORT_KEY, v);
+  };
   const [timeZone, setTimeZone] = useState("America/New_York");
   useEffect(() => setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
 
@@ -114,10 +127,24 @@ function Dashboard() {
   });
   const statusKey = (r?: MyPlayerResult) => (r?.game ? r.game.state : "bye");
   rows.sort((a, b) =>
-    sortBy === "points"
-      ? b.pts - a.pts || a.f.name.localeCompare(b.f.name)
-      : STATUS_ORDER[statusKey(a.r)] - STATUS_ORDER[statusKey(b.r)] || b.pts - a.pts,
+    sortBy === "status"
+      ? STATUS_ORDER[statusKey(a.r)] - STATUS_ORDER[statusKey(b.r)] || b.pts - a.pts
+      : b.pts - a.pts || a.f.name.localeCompare(b.f.name),
   );
+  // "By position": one group per position (QB, RB, WR, TE, K), best scorer first inside each.
+  const posIndex = (pos: string) => {
+    const i = POSITIONS.indexOf(pos as (typeof POSITIONS)[number]);
+    return i === -1 ? POSITIONS.length : i;
+  };
+  const groups =
+    sortBy === "position"
+      ? [...new Set(rows.map((x) => x.f.position ?? "Other"))]
+          .sort((a, b) => posIndex(a) - posIndex(b))
+          .map((pos) => {
+            const items = rows.filter((x) => (x.f.position ?? "Other") === pos);
+            return { key: pos, title: POSITION_NAMES[pos] ?? pos, items, pts: items.reduce((t, x) => t + x.pts, 0) };
+          })
+      : [{ key: "all", title: "", items: rows, pts: 0 }];
 
   const total = Math.round(rows.reduce((s, x) => s + x.pts, 0) * 100) / 100;
   const liveCount = rows.filter((x) => x.r?.game?.state === "in").length;
@@ -166,7 +193,8 @@ function Dashboard() {
         </div>
         <label className="sort">
           <span className="muted small">Sort</span>
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)}>
+          <select value={sortBy} onChange={(e) => changeSort(e.target.value as SortBy)}>
+            <option value="position">By position</option>
             <option value="points">Most points</option>
             <option value="status">Game status</option>
           </select>
@@ -176,11 +204,21 @@ function Dashboard() {
       {error && <p className="form-error" role="alert">{error}{data ? " Showing the last stats we had." : ""}</p>}
       {followError && <p className="form-error" role="alert">{followError}</p>}
 
-      <ul className="player-list">
-        {rows.map(({ f, r, pts }) => (
-          <PlayerCard key={f.player_id} follow={f} result={r} points={pts} format={format} loading={!data} timeZone={timeZone} onUnfollow={() => unfollow(f.player_id)} />
-        ))}
-      </ul>
+      {groups.map((g) => (
+        <section key={g.key} className="pos-group" aria-label={g.title || undefined}>
+          {g.title && (
+            <h2 className="pos-heading">
+              <span>{g.title} <span className="muted">({g.items.length})</span></span>
+              {data && <span className="muted small">{g.pts.toFixed(1)} pts</span>}
+            </h2>
+          )}
+          <ul className="player-list">
+            {g.items.map(({ f, r, pts }) => (
+              <PlayerCard key={f.player_id} follow={f} result={r} points={pts} format={format} loading={!data} timeZone={timeZone} onUnfollow={() => unfollow(f.player_id)} />
+            ))}
+          </ul>
+        </section>
+      ))}
 
       <Link href="/players" className="text-btn link-btn add-more">+ Follow more players</Link>
     </div>

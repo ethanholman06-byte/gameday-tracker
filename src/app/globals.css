@@ -287,3 +287,7 @@ table.compare tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(-
 .odds-provider { font-size: .7rem; }
 .card-odds { border-top: 1px solid var(--line); padding-top: 7px; margin-top: 1px; }
 .hero-mid .odds { white-space: normal; }
+
+/* ---------- My Players: position groups ---------- */
+.pos-group { display: grid; gap: 8px; }
+.pos-heading { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 2px 0; font-size: .8rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }

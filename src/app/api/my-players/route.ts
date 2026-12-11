@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   const seasonType = Number(sp.get("seasontype")) || undefined;
   try {
     const data = await getMyPlayers(players, { week, seasonType });
-    return NextResponse.json(data, { headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" } });
+    return NextResponse.json(data, { headers: { "Cache-Control": "public, s-maxage=10" } });
   } catch (e) {
     const message = e instanceof EspnError ? e.message : "Something went wrong loading your players.";
     return NextResponse.json({ error: message }, { status: 502 });

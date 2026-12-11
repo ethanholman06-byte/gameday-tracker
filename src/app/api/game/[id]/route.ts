@@ -7,7 +7,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const game = await getGameSummary(id);
     if (!game) return NextResponse.json({ error: "Game not found." }, { status: 404 });
-    return NextResponse.json(game, { headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" } });
+    return NextResponse.json(game, { headers: { "Cache-Control": "public, s-maxage=10" } });
   } catch (e) {
     const message = e instanceof EspnError ? e.message : "Something went wrong loading this game.";
     return NextResponse.json({ error: message }, { status: 502 });

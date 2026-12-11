@@ -132,7 +132,8 @@ async function espnFetch<T>(path: string, revalidateSeconds: number): Promise<T>
   try {
     res = await fetch(`${BASE}${path}`, {
       headers: { Accept: "application/json" },
-      next: { revalidate: revalidateSeconds },
+      // 0 = live data: always ask ESPN fresh (never hand out an old copy).
+      ...(revalidateSeconds > 0 ? { next: { revalidate: revalidateSeconds } } : { cache: "no-store" as const }),
     });
   } catch {
     throw new EspnError("Couldn't reach ESPN. Check your connection and try again.");
@@ -191,8 +192,8 @@ export async function getScoreboard(opts: { week?: number; seasonType?: number }
   if (opts.week) params.set("week", String(opts.week));
   if (opts.seasonType) params.set("seasontype", String(opts.seasonType));
   const qs = params.toString();
-  // Refresh from ESPN at most every 15 seconds; Vercel caches in between.
-  const raw = await espnFetch<RawScoreboard>(`/scoreboard${qs ? `?${qs}` : ""}`, 15);
+  // Live data: always fresh. (Our API routes let Vercel share one copy for up to 10 s.)
+  const raw = await espnFetch<RawScoreboard>(`/scoreboard${qs ? `?${qs}` : ""}`, 0);
 
   const calendar = raw.leagues?.[0]?.calendar ?? [];
   const weeks: WeekOption[] = calendar
@@ -352,7 +353,7 @@ export async function getGameSummary(eventId: string): Promise<GameSummary | nul
   if (!/^\d+$/.test(eventId)) return null;
   let raw: RawSummary;
   try {
-    raw = await espnFetch<RawSummary>(`/summary?event=${eventId}`, 15);
+    raw = await espnFetch<RawSummary>(`/summary?event=${eventId}`, 0);
   } catch (e) {
     if (e instanceof EspnError && /\((400|404)\)/.test(e.message)) return null;
     throw e;

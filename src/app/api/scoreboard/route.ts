@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
   const seasonType = Number(req.nextUrl.searchParams.get("seasontype")) || undefined;
   try {
     const data = await getScoreboard({ week, seasonType });
-    return NextResponse.json(data, { headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" } });
+    return NextResponse.json(data, { headers: { "Cache-Control": "public, s-maxage=10" } });
   } catch (e) {
     const message = e instanceof EspnError ? e.message : "Something went wrong loading scores.";
     return NextResponse.json({ error: message }, { status: 502 });

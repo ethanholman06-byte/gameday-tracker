@@ -131,6 +131,24 @@ upcoming games). Check, and fix anything that breaks:
 - [ ] Optional stretch: player page + compare (Use Case 5).
 - [ ] Before submitting: answer "video submitted?" in the form, final check of the live site.
 
+## Where we left off (Dec 10, after the live game) — next session Sun Dec 13
+Everything is committed, pushed and live. App meets all requirements (Vercel, public repo,
+footer, test account, keep-alive, all 4 Stage 1 use cases). Dec 10 extras: spread, position
+sort, live feed, win probability chart. My own login: ethan.holman@wsu.edu.
+
+**Sunday Dec 13 plan**
+- [ ] Check the Project Guide on Canvas: minimum number of use cases? (Stage 1 planned 4, all done.)
+      If more are needed → build Use Case 5 (player compare).
+- [ ] Record the demo video during the 10 AM PT games (live data on screen). Outline agreed:
+      intro → UC1 sign up/settings → UC2 scores + game page + win probability → UC3 search/follow
+      → UC4 My Players (position groups, live feed, format switch) → wrap-up/reflection. ≤ 5 min.
+      Cmd+Shift+5 with mic, live site, zoom ~125%, Do Not Disturb, fresh demo account.
+      Optional: Claude writes a word-for-word script first.
+- [ ] Update the Stage 2 form: add the Dec 10 extras, fill the live-game Reflection sentence
+      (two live bugs found and fixed), answer "video submitted?". Check how Canvas wants the video.
+- [ ] Test account: confirm Keenan vs Josh Allen; maybe follow a QB/RB/WR mix.
+- Don't record Dec 15 06:15–07:15 (Supabase maintenance). Due Tue Dec 15.
+
 ## Out of scope
 Real's social feed, polls, collectible cards and currency; true streaming (we refresh instead);
 storing ESPN data.

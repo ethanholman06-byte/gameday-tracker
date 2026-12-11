@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { GameSummary, StatTable, TeamBox } from "@/lib/espn";
+import { useNow } from "./useNow";
 
 const REFRESH_MS = 30_000;
 const MAIN_TABLES = ["passing", "rushing", "receiving"];
@@ -25,7 +26,8 @@ export default function GameView({ initial }: { initial: GameSummary }) {
   }, [game.id]);
 
   // While the game is live (or about to start), refresh every 30 seconds.
-  const live = game.state === "in" || (game.state === "pre" && new Date(game.date).getTime() - Date.now() < 10 * 60_000);
+  const now = useNow();
+  const live = game.state === "in" || (game.state === "pre" && new Date(game.date).getTime() - now < 10 * 60_000);
   useEffect(() => {
     if (!live) return;
     const id = setInterval(() => document.visibilityState === "visible" && refresh(), REFRESH_MS);

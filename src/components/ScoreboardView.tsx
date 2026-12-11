@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Game, Scoreboard, TeamSide } from "@/lib/espn";
+import { useNow } from "./useNow";
 
 const REFRESH_MS = 30_000;
 
@@ -43,7 +44,8 @@ export default function ScoreboardView({ initial }: { initial: Scoreboard }) {
     }
   }, [data.week, data.seasonType]);
 
-  const live = needsRefresh(data.games, Date.now());
+  const now = useNow();
+  const live = needsRefresh(data.games, now);
 
   // Auto-refresh every 30s while games are live (and the tab is visible).
   useEffect(() => {

@@ -7,6 +7,7 @@ import RequireLogin from "@/components/RequireLogin";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import { useAuth } from "@/components/AuthProvider";
 import { useFollows, type Follow } from "@/components/useFollows";
+import { useNow } from "@/components/useNow";
 import { supabase } from "@/lib/supabase";
 import { SCORING_FORMATS, type ScoringFormat } from "@/lib/profile";
 import { fantasyPoints, pointsBreakdown, statSummary } from "@/lib/fantasy";
@@ -69,9 +70,10 @@ function Dashboard() {
     load();
   }, [load]);
 
+  const now = useNow();
   const live =
     data?.players.some(
-      (p) => p.game && (p.game.state === "in" || (p.game.state === "pre" && new Date(p.game.date).getTime() - Date.now() < 10 * 60_000)),
+      (p) => p.game && (p.game.state === "in" || (p.game.state === "pre" && new Date(p.game.date).getTime() - now < 10 * 60_000)),
     ) ?? false;
   useEffect(() => {
     if (!live) return;

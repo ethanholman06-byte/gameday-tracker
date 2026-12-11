@@ -112,12 +112,15 @@ To run locally: the "gameday" dev server (port 3001) in `../.claude/launch.json`
 **Thu Dec 10 — live game test: Vikings @ Patriots, 5:15 PM PT (Prime Video).**
 First chance to see the live features for real (everything so far was tested on finished or
 upcoming games). Check, and fix anything that breaks:
-- [ ] Scores page: game card turns LIVE (red) with quarter + clock, score changes on its own
+- [x] Scores page: game card turns LIVE (red) with quarter + clock, score changes on its own
       within ~30 s, possession dot, down & distance, red-zone tag.
-- [ ] Game page: box score tables, line score and scoring plays fill in and update live.
-- [ ] My Players: follow a player in this game (e.g. a Vikings/Patriots QB or WR) and watch
+- [x] Game page: box score tables, line score and scoring plays fill in and update live.
+- [x] My Players: follow a player in this game (e.g. a Vikings/Patriots QB or WR) and watch
       their stat line and fantasy points rise without refreshing; total updates.
-- [ ] Phone check during the game (narrow width).
+- [x] Phone check during the game (narrow width).
+- Result (Dec 10): found and fixed two live-only bugs during the game: auto-refresh didn't
+      start if the page was opened >10 min before kickoff (ca5a118), and stacked caching made
+      stats lag ~1 min / blank at kickoff (7811a31). After the fixes the site matched ESPN's clock.
 - [ ] Write 1–2 sentences for the Stage 2 Reflection placeholder about how it went.
 
 **Still to do after that**

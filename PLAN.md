@@ -90,6 +90,15 @@ their live stat lines and fantasy points across every game, with no fantasy leag
 - [x] **Extra (Dec 10, my request): betting line on every game.** Spread and over/under
       (DraftKings, from ESPN) on the Scores cards, the game page and each My Players game line.
       ESPN only has lines for upcoming/current games, so finished weeks show none.
+- [x] **Extra (Dec 10, my request): My Players sort by position.** Grouped by QB/RB/WR/TE/K with
+      group totals; "Most points" and "Game status" still available; choice remembered per device.
+- [x] **Extra (Dec 10, my request): live feed + win probability chart.**
+      - My Players "Live feed": newest plays by the players I follow (catches, runs, passes, FGs),
+        each with the fantasy points it earned; TDs and 20+ yard plays highlighted; new plays flash.
+        Matched from ESPN's play text ("J.Jefferson"), so per-play points are an estimate; the
+        box-score total on each card stays the official number.
+      - Game page "Win probability": line chart of each team's chance to win after every play,
+        team-colored, tap/hover a point to see that play.
 - [ ] **Stretch — Use Case 5:** player page with season game log and two-player comparison.
       Only if Loops 0–5 are done and polished before Dec 13.
 - [ ] **Wrap-up (Dec 13–15):** final deploy, finish the Stage 2 form, record the demo video.

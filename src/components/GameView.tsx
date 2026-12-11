@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { GameSummary, StatTable, TeamBox } from "@/lib/espn";
 import { useNow } from "./useNow";
 import OddsLine from "./OddsLine";
+import WinProbChart from "./WinProbChart";
 
 const REFRESH_MS = 30_000;
 const MAIN_TABLES = ["passing", "rushing", "receiving"];
@@ -65,6 +66,7 @@ export default function GameView({ initial }: { initial: GameSummary }) {
       ) : (
         <>
           <LineScore away={away} home={home} />
+          <WinProbChart game={game} />
 
           <div className="seg" role="tablist" aria-label="Choose team">
             {(["away", "home"] as const).map((s) => (

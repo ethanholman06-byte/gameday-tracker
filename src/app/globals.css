@@ -291,3 +291,37 @@ table.compare tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(-
 /* ---------- My Players: position groups ---------- */
 .pos-group { display: grid; gap: 8px; }
 .pos-heading { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 2px 0; font-size: .8rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+
+/* ---------- Win probability chart ---------- */
+.winprob { display: grid; gap: 8px; }
+.winprob-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.winprob-head .section-title { margin: 0; }
+.winprob-now { display: flex; gap: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.winprob-svg { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: crosshair; }
+.wp-grid { stroke: var(--line); stroke-width: 1; }
+.wp-mid { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; opacity: .6; }
+.wp-cursor { stroke: var(--gold); stroke-width: 1; opacity: .7; }
+.wp-team { font-size: 12px; font-weight: 700; }
+.wp-axis { font-size: 11px; fill: var(--muted); }
+.winprob-play { margin: 0; font-size: .85rem; min-height: 2.6em; }
+
+/* ---------- My Players: live feed ---------- */
+.feed { display: grid; gap: 8px; }
+.feed-title { display: flex; align-items: center; gap: 8px; margin: 0; }
+.feed-empty { margin: 0; }
+.feed-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.feed-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 9px 4px; border-top: 1px solid var(--line); border-radius: 8px; }
+.feed-item:first-child { border-top: 0; }
+.feed-item.big { background: color-mix(in srgb, var(--gold) 8%, transparent); }
+.feed-item.fresh { animation: feed-flash 2.4s ease-out; }
+@keyframes feed-flash { from { background: color-mix(in srgb, var(--gold) 30%, transparent); } }
+.feed-body { min-width: 0; display: grid; gap: 2px; }
+.feed-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.feed-text { font-size: .85rem; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+.feed-text:hover { color: var(--text); }
+.feed-pts { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--win); }
+.feed-pts.neg { color: var(--live); }
+.feed-pts.zero { color: var(--muted); }
+.td-tag { font-size: .65rem; font-weight: 800; color: var(--bg); background: var(--gold); border-radius: 5px; padding: 1px 5px; }
+.feed-more { justify-self: start; }
+@media (prefers-reduced-motion: reduce) { .feed-item.fresh { animation: none; } }

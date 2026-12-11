@@ -11,8 +11,8 @@ import { useNow } from "@/components/useNow";
 import OddsLine from "@/components/OddsLine";
 import { supabase } from "@/lib/supabase";
 import { SCORING_FORMATS, type ScoringFormat } from "@/lib/profile";
-import { fantasyPoints, pointsBreakdown, statSummary } from "@/lib/fantasy";
-import type { MyPlayerResult, MyPlayersResponse } from "@/lib/espn";
+import { fantasyPoints, playPoints, pointsBreakdown, statSummary } from "@/lib/fantasy";
+import type { FeedItem, MyPlayerResult, MyPlayersResponse } from "@/lib/espn";
 
 const REFRESH_MS = 30_000;
 type SortBy = "position" | "points" | "status";
@@ -201,6 +201,8 @@ function Dashboard() {
         </label>
       </div>
 
+      {data && <LiveFeed feed={data.feed} follows={follows} format={format} anyStarted={rows.some((x) => x.r?.game && x.r.game.state !== "pre")} anyLive={liveCount > 0} />}
+
       {error && <p className="form-error" role="alert">{error}{data ? " Showing the last stats we had." : ""}</p>}
       {followError && <p className="form-error" role="alert">{followError}</p>}
 
@@ -294,5 +296,62 @@ function PlayerCard({
         <button className="unfollow" onClick={onUnfollow} aria-label={`Unfollow ${f.name}`} title="Unfollow">Unfollow</button>
       </div>
     </li>
+  );
+}
+
+const FEED_SHOWN = 5;
+
+/** "Live feed": the latest plays by the players you follow, with the points each one earned. */
+function LiveFeed({ feed, follows, format, anyStarted, anyLive }: { feed: FeedItem[]; follows: Follow[]; format: ScoringFormat; anyStarted: boolean; anyLive: boolean }) {
+  const [showAll, setShowAll] = useState(false);
+  // Remember which plays we've already shown, so new ones can flash when they arrive.
+  const [seen, setSeen] = useState<Set<string> | null>(null);
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const ids = new Set(feed.map((f) => f.id));
+    setSeen((prev) => {
+      if (prev) setFresh(new Set([...ids].filter((id) => !prev.has(id))));
+      return ids;
+    });
+  }, [feed]);
+
+  if (!anyStarted) return null;
+  const byId = new Map(follows.map((f) => [f.player_id, f]));
+  const items = showAll ? feed : feed.slice(0, FEED_SHOWN);
+
+  return (
+    <section className="card feed" aria-label="Live feed">
+      <h2 className="section-title feed-title">{anyLive ? <><span className="live-dot" /> Live feed</> : "Play feed"}</h2>
+      {feed.length === 0 ? (
+        <p className="muted small feed-empty">Plays by your players will show up here as they happen.</p>
+      ) : (
+        <ol className="feed-list">
+          {items.map((item) => {
+            const f = byId.get(item.playerId);
+            const pts = playPoints(item, format);
+            const big = item.touchdown || item.yards >= 20;
+            return (
+              <li key={item.id} className={`feed-item ${big ? "big" : ""} ${fresh.has(item.id) && seen ? "fresh" : ""}`}>
+                <PlayerAvatar name={f?.name ?? "?"} headshot={f?.headshot ?? null} size={34} />
+                <div className="feed-body">
+                  <div className="feed-top">
+                    <strong>{f?.name ?? "Player"}</strong>
+                    {item.touchdown && <span className="td-tag">TD</span>}
+                    <span className="muted small">{item.teamAbbr} · Q{item.quarter} {item.clock}</span>
+                  </div>
+                  <Link href={`/game/${item.gameId}`} className="feed-text">{item.text}</Link>
+                </div>
+                <span className={`feed-pts ${pts < 0 ? "neg" : pts === 0 ? "zero" : ""}`}>{pts > 0 ? "+" : ""}{pts.toFixed(1)}</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {feed.length > FEED_SHOWN && (
+        <button className="text-btn feed-more" onClick={() => setShowAll((v) => !v)}>
+          {showAll ? "Show less" : `Show all ${feed.length} plays`}
+        </button>
+      )}
+    </section>
   );
 }

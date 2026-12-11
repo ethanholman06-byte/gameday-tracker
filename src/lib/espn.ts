@@ -259,6 +259,10 @@ export type GameSummary = {
   home: TeamBox;
   teamStats: { label: string; away: string; home: string }[];
   odds: Odds | null;
+  /** Every play so far, oldest first (used for the win-probability chart and the My Players feed). */
+  plays: Play[];
+  /** Home team's chance to win after each play (0–1). */
+  winProbability: WinPoint[];
   scoringPlays: {
     id: string;
     teamId: string;
@@ -306,6 +310,8 @@ type RawSummary = {
   };
   gameInfo?: { venue?: { fullName?: string } };
   pickcenter?: RawOdds[];
+  drives?: { previous?: { plays?: RawPlay[] }[]; current?: { plays?: RawPlay[] } };
+  winprobability?: { playId: string; homeWinPercentage: number }[];
   boxscore?: {
     teams?: { team: { id: string }; statistics?: { label: string; displayValue: string }[] }[];
     players?: { team: { id: string }; statistics: RawAthleteGroup[] }[];
@@ -349,6 +355,73 @@ const TEAM_STAT_LABELS = [
 ];
 
 /** Full box score for one game. Returns null if ESPN has no game with that id. */
+export type Play = {
+  id: string;
+  quarter: number;
+  clock: string; // "8:46"
+  elapsed: number; // seconds of game time gone when the play started
+  type: string; // "Pass Reception", "Rush", "Passing Touchdown"...
+  text: string;
+  teamId: string; // team with the ball
+  yards: number;
+  touchdown: boolean;
+  awayScore: number;
+  homeScore: number;
+  wallclock: string | null; // real-world time of the play
+};
+
+export type WinPoint = { playId: string; elapsed: number; home: number; quarter: number; clock: string; text: string };
+
+type RawPlay = {
+  id: string;
+  type?: { text?: string };
+  text?: string;
+  period?: { number?: number };
+  clock?: { displayValue?: string };
+  statYardage?: number;
+  awayScore?: number;
+  homeScore?: number;
+  wallclock?: string;
+  start?: { team?: { id?: string } };
+};
+
+/** Seconds of game time gone at this quarter + clock (quarters are 15 min, overtime 10). */
+function elapsedSeconds(quarter: number, clock: string) {
+  const [m, sec] = clock.split(":").map(Number);
+  const left = (m || 0) * 60 + (sec || 0);
+  return quarter <= 4 ? (quarter - 1) * 900 + (900 - left) : 3600 + (quarter - 5) * 600 + (600 - left);
+}
+
+function toPlays(raw: RawSummary): Play[] {
+  const drives = [...(raw.drives?.previous ?? []), ...(raw.drives?.current ? [raw.drives.current] : [])];
+  const seen = new Set<string>();
+  const plays: Play[] = [];
+  for (const d of drives) {
+    for (const p of d.plays ?? []) {
+      if (seen.has(p.id)) continue; // the current drive repeats plays from "previous"
+      seen.add(p.id);
+      const quarter = p.period?.number ?? 1;
+      const clock = p.clock?.displayValue ?? "15:00";
+      const type = p.type?.text ?? "";
+      plays.push({
+        id: p.id,
+        quarter,
+        clock,
+        elapsed: elapsedSeconds(quarter, clock),
+        type,
+        text: (p.text ?? "").trim(),
+        teamId: p.start?.team?.id ?? "",
+        yards: p.statYardage ?? 0,
+        touchdown: /touchdown/i.test(type),
+        awayScore: p.awayScore ?? 0,
+        homeScore: p.homeScore ?? 0,
+        wallclock: p.wallclock ?? null,
+      });
+    }
+  }
+  return plays;
+}
+
 export async function getGameSummary(eventId: string): Promise<GameSummary | null> {
   if (!/^\d+$/.test(eventId)) return null;
   let raw: RawSummary;
@@ -411,6 +484,14 @@ export async function getGameSummary(eventId: string): Promise<GameSummary | nul
           return a != null && h != null ? [{ label, away: a, home: h }] : [];
         });
 
+  const plays = toPlays(raw);
+  const playById = new Map(plays.map((p) => [p.id, p]));
+  const winProbability: WinPoint[] = (raw.winprobability ?? []).flatMap((w) => {
+    const p = playById.get(w.playId);
+    if (p && /timeout|end period|end of|two-minute/i.test(p.type)) return []; // not real plays
+    return p ? [{ playId: p.id, elapsed: p.elapsed, home: w.homeWinPercentage, quarter: p.quarter, clock: p.clock, text: p.text }] : [];
+  });
+
   return {
     id: eventId,
     date: comp.date,
@@ -422,6 +503,8 @@ export async function getGameSummary(eventId: string): Promise<GameSummary | nul
     home,
     teamStats,
     odds: toOdds(raw.pickcenter?.[0]),
+    plays,
+    winProbability,
     scoringPlays: (raw.scoringPlays ?? []).map((p) => ({
       id: p.id,
       teamId: p.team?.id ?? "",
@@ -592,6 +675,22 @@ export type MyPlayerResult = {
   stats: StatLine | null; // null = game hasn't started, or they haven't recorded a stat
 };
 
+/** One play by a followed player, for the My Players feed. */
+export type FeedItem = {
+  id: string;
+  playerId: string;
+  gameId: string;
+  teamAbbr: string;
+  quarter: number;
+  clock: string;
+  text: string;
+  role: "pass" | "catch" | "rush" | "fg";
+  yards: number;
+  touchdown: boolean;
+  interception: boolean;
+  wallclock: string | null;
+};
+
 export type MyPlayersResponse = {
   season: number;
   seasonType: number;
@@ -599,7 +698,68 @@ export type MyPlayersResponse = {
   weekLabel: string;
   weeks: WeekOption[];
   players: MyPlayerResult[];
+  feed: FeedItem[]; // newest first
 };
+
+const SUFFIXES = new Set(["jr", "jr.", "sr", "sr.", "ii", "iii", "iv", "v"]);
+const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * ESPN's play text writes players as "J.Jefferson" or "Ja.Chase".
+ * Build a pattern that finds a player's name in that style.
+ */
+function namePattern(fullName: string): string | null {
+  const parts = fullName.split(/\s+/).filter((w) => !SUFFIXES.has(w.toLowerCase()));
+  if (parts.length < 2) return null;
+  const first = parts[0][0];
+  const last = parts.slice(1).join(" ");
+  return `(?<![A-Za-z.])${escapeRe(first)}[A-Za-z]?\\.\\s?${escapeRe(last)}(?![A-Za-z])`;
+}
+
+/** Which plays a player was involved in, and how (passer, catcher, runner, kicker). */
+function feedFor(
+  plays: Play[],
+  player: { id: string; name: string; teamId: string; teamAbbr: string },
+  gameId: string,
+): FeedItem[] {
+  const pat = namePattern(player.name);
+  if (!pat) return [];
+  const items: FeedItem[] = [];
+  for (const p of plays) {
+    if (p.teamId !== player.teamId) continue; // only plays where their team had the ball
+    if (/no play|two-point/i.test(p.text)) continue; // wiped out by a penalty, or a 2-pt try
+    // Drop "(tackled by ...)", "[sacked by ...]" and "X reported in as eligible." notes.
+    const clean = p.text
+      .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+      .replace(/[A-Za-z.'\- ]+ reported in as eligible\.?/g, " ")
+      .trim();
+    let role: FeedItem["role"] | null = null;
+    if (/^Pass Reception|^Passing Touchdown|Interception/i.test(p.type)) {
+      if (new RegExp(`^${pat} pass`).test(clean)) role = "pass";
+      else if (!/interception/i.test(p.type) && new RegExp(`pass\\b[^.]*?\\bto ${pat}`).test(clean)) role = "catch";
+    } else if (/^Rush/i.test(p.type)) {
+      if (new RegExp(`^${pat}\\b`).test(clean)) role = "rush";
+    } else if (/^Field Goal Good/i.test(p.type)) {
+      if (new RegExp(`^${pat}\\b`).test(clean)) role = "fg";
+    }
+    if (!role) continue;
+    items.push({
+      id: `${p.id}-${player.id}`,
+      playerId: player.id,
+      gameId,
+      teamAbbr: player.teamAbbr,
+      quarter: p.quarter,
+      clock: p.clock,
+      text: p.text.replace(/^\([^)]*\)\s*/, ""),
+      role,
+      yards: p.yards,
+      touchdown: p.touchdown,
+      interception: /interception/i.test(p.type),
+      wallclock: p.wallclock,
+    });
+  }
+  return items;
+}
 
 const toNum = (v: string | undefined) => {
   const n = Number(v);
@@ -721,5 +881,28 @@ export async function getMyPlayers(
     weekLabel: board.weekLabel,
     weeks: board.weeks,
     players: results,
+    feed: buildFeed(players, byId, teamFor, gameByTeam, summaries),
   };
+}
+
+function buildFeed(
+  players: { id: string; team: string | null }[],
+  byId: Map<string, Player>,
+  teamFor: (p: { id: string; team: string | null }) => string | null,
+  gameByTeam: Map<string, Game>,
+  summaries: Map<string, GameSummary>,
+): FeedItem[] {
+  const feed: FeedItem[] = [];
+  for (const p of players) {
+    const info = byId.get(p.id);
+    const abbr = teamFor(p);
+    const g = abbr ? gameByTeam.get(abbr) : undefined;
+    const summary = g ? summaries.get(g.id) : undefined;
+    if (!info || !g || !summary || !abbr) continue;
+    const teamId = g.home.abbr === abbr ? summary.home.team.id : summary.away.team.id;
+    feed.push(...feedFor(summary.plays, { id: p.id, name: info.name, teamId, teamAbbr: abbr }, g.id));
+  }
+  // Newest first. Real-world time when ESPN gives it, otherwise game time.
+  feed.sort((a, b) => (b.wallclock ?? "").localeCompare(a.wallclock ?? "") || 0);
+  return feed.slice(0, 40);
 }

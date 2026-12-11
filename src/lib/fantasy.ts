@@ -47,6 +47,19 @@ export function pointsBreakdown(s: StatLine, format: ScoringFormat) {
   ].filter((p) => p.pts !== 0);
 }
 
+/** Rough fantasy points for one play in the live feed (the box score total is the official number). */
+export function playPoints(
+  play: { role: "pass" | "catch" | "rush" | "fg"; yards: number; touchdown: boolean; interception: boolean },
+  format: ScoringFormat,
+): number {
+  let pts = 0;
+  if (play.role === "pass") pts = play.interception ? -2 : play.yards * 0.04 + (play.touchdown ? 4 : 0);
+  if (play.role === "catch") pts = PER_RECEPTION[format] + play.yards * 0.1 + (play.touchdown ? 6 : 0);
+  if (play.role === "rush") pts = play.yards * 0.1 + (play.touchdown ? 6 : 0);
+  if (play.role === "fg") pts = 3;
+  return Math.round(pts * 10) / 10;
+}
+
 export function fantasyPoints(s: StatLine, format: ScoringFormat): number {
   const total = pointsBreakdown(s, format).reduce((sum, p) => sum + p.pts, 0);
   return Math.round(total * 100) / 100; // avoid 12.000000001

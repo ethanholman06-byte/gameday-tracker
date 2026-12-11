@@ -279,3 +279,11 @@ table.compare tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(-
 .breakdown ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; max-width: 240px; }
 .breakdown li { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .add-more { justify-self: start; }
+
+/* ---------- Betting line ---------- */
+.odds { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.odds-label { font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--muted) 80%, var(--bg)); }
+.odds-sep { margin: 0 6px; }
+.odds-provider { font-size: .7rem; }
+.card-odds { border-top: 1px solid var(--line); padding-top: 7px; margin-top: 1px; }
+.hero-mid .odds { white-space: normal; }

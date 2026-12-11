@@ -87,6 +87,9 @@ their live stat lines and fantasy points across every game, with no fantasy leag
       Done Dec 9. Also: week picker (show any past week's points), one-tap format switch that
       recalculates instantly and saves to the profile, "How it adds up" breakdown per player,
       links to the game page, Unfollow, empty state. Checked by hand vs Week 13 box scores.
+- [x] **Extra (Dec 10, my request): betting line on every game.** Spread and over/under
+      (DraftKings, from ESPN) on the Scores cards, the game page and each My Players game line.
+      ESPN only has lines for upcoming/current games, so finished weeks show none.
 - [ ] **Stretch — Use Case 5:** player page with season game log and two-player comparison.
       Only if Loops 0–5 are done and polished before Dec 13.
 - [ ] **Wrap-up (Dec 13–15):** final deploy, finish the Stage 2 form, record the demo video.

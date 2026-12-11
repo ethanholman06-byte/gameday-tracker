@@ -31,6 +31,13 @@ export type Situation = {
   lastPlay: string | null;
 };
 
+/** Betting line from ESPN (DraftKings). Only available before / around kickoff. */
+export type Odds = {
+  spread: string; // "MIN -4.5" or "EVEN"
+  overUnder: number | null; // 39.5
+  provider: string | null; // "DraftKings"
+};
+
 export type Game = {
   id: string;
   date: string; // ISO kickoff time
@@ -41,6 +48,7 @@ export type Game = {
   broadcast: string | null;
   venue: string | null;
   situation: Situation | null;
+  odds: Odds | null;
 };
 
 export type WeekOption = { seasonType: number; week: number; label: string };
@@ -84,6 +92,7 @@ type RawEvent = {
     venue?: { fullName?: string };
     broadcast?: string;
     broadcasts?: { names?: string[] }[];
+    odds?: RawOdds[];
     situation?: {
       downDistanceText?: string;
       possession?: string;
@@ -92,6 +101,18 @@ type RawEvent = {
     };
   }[];
 };
+
+type RawOdds = { details?: string; overUnder?: number; provider?: { name?: string; displayName?: string } };
+
+function toOdds(o: RawOdds | undefined): Odds | null {
+  if (!o?.details) return null;
+  const provider = o.provider?.displayName ?? o.provider?.name ?? null;
+  return {
+    spread: o.details,
+    overUnder: typeof o.overUnder === "number" ? o.overUnder : null,
+    provider: provider === "Draft Kings" ? "DraftKings" : provider,
+  };
+}
 
 type RawScoreboard = {
   season: { year: number; type: number };
@@ -157,6 +178,7 @@ function toGame(e: RawEvent): Game {
             lastPlay: s.lastPlay?.text ?? null,
           }
         : null,
+    odds: toOdds(comp.odds?.[0]),
   };
 }
 
@@ -235,6 +257,7 @@ export type GameSummary = {
   away: TeamBox;
   home: TeamBox;
   teamStats: { label: string; away: string; home: string }[];
+  odds: Odds | null;
   scoringPlays: {
     id: string;
     teamId: string;
@@ -281,6 +304,7 @@ type RawSummary = {
     }[];
   };
   gameInfo?: { venue?: { fullName?: string } };
+  pickcenter?: RawOdds[];
   boxscore?: {
     teams?: { team: { id: string }; statistics?: { label: string; displayValue: string }[] }[];
     players?: { team: { id: string }; statistics: RawAthleteGroup[] }[];
@@ -396,6 +420,7 @@ export async function getGameSummary(eventId: string): Promise<GameSummary | nul
     away,
     home,
     teamStats,
+    odds: toOdds(raw.pickcenter?.[0]),
     scoringPlays: (raw.scoringPlays ?? []).map((p) => ({
       id: p.id,
       teamId: p.team?.id ?? "",
@@ -555,6 +580,7 @@ export type MyPlayerGame = {
   opponent: { abbr: string; logo: string };
   teamScore: number | null;
   oppScore: number | null;
+  odds: Odds | null;
 };
 
 export type MyPlayerResult = {
@@ -681,6 +707,7 @@ export async function getMyPlayers(
         opponent: { abbr: them.abbr, logo: them.logo },
         teamScore: us.score,
         oppScore: them.score,
+        odds: g.odds,
       },
       stats: box ? statLineFor(box, p.id) : null,
     };

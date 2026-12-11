@@ -8,6 +8,7 @@ import PlayerAvatar from "@/components/PlayerAvatar";
 import { useAuth } from "@/components/AuthProvider";
 import { useFollows, type Follow } from "@/components/useFollows";
 import { useNow } from "@/components/useNow";
+import OddsLine from "@/components/OddsLine";
 import { supabase } from "@/lib/supabase";
 import { SCORING_FORMATS, type ScoringFormat } from "@/lib/profile";
 import { fantasyPoints, pointsBreakdown, statSummary } from "@/lib/fantasy";
@@ -234,6 +235,7 @@ function PlayerCard({
         <span className="small game-line">
           {g ? <Link href={`/game/${g.id}`}>{gameLine}</Link> : gameLine}
         </span>
+        {g?.odds && g.state !== "post" && <span className="small"><OddsLine odds={g.odds} /></span>}
         {started && (
           <span className="small stat-line">{r?.stats ? statSummary(r.stats) : "No stats yet"}</span>
         )}

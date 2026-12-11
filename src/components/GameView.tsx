@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { GameSummary, StatTable, TeamBox } from "@/lib/espn";
 import { useNow } from "./useNow";
+import OddsLine from "./OddsLine";
 
 const REFRESH_MS = 30_000;
 const MAIN_TABLES = ["passing", "rushing", "receiving"];
@@ -53,6 +54,7 @@ export default function GameView({ initial }: { initial: GameSummary }) {
             <span className="status">{kickoff}</span>
           )}
           <span className="muted small">{[game.broadcast, game.venue].filter(Boolean).join(" · ")}</span>
+          <OddsLine odds={game.odds} showProvider />
           {refreshError && <span className="muted small">Couldn&apos;t update — showing last stats</span>}
         </div>
         <HeroTeam box={home} state={game.state} />

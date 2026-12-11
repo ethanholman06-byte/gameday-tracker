@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Game, Scoreboard, TeamSide } from "@/lib/espn";
 import { useNow } from "./useNow";
+import OddsLine from "./OddsLine";
 
 const REFRESH_MS = 30_000;
 
@@ -178,6 +179,11 @@ function GameCard({ game, timeZone }: { game: Game; timeZone: string }) {
         <div className={`situation ${situation.isRedZone ? "red-zone" : ""}`}>
           {situation.downDistance}
           {situation.isRedZone && <span className="rz">Red zone</span>}
+        </div>
+      )}
+      {game.odds && (
+        <div className="card-odds">
+          <OddsLine odds={game.odds} />
         </div>
       )}
     </Link>

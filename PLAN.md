@@ -139,7 +139,8 @@ sort, live feed, win probability chart. My own login: ethan.holman@wsu.edu.
 **Sunday Dec 13 plan**
 - [ ] Check the Project Guide on Canvas: minimum number of use cases? (Stage 1 planned 4, all done.)
       If more are needed → build Use Case 5 (player compare).
-- [ ] Record the demo video during the 10 AM PT games (live data on screen). Outline agreed:
+- [x] Recorded Dec 13 (`~/Desktop/Screen Recording 2026-12-13 at 11.44.31 AM.mov`, 4:57; trim the
+      last 3 s where the Mac capture toolbar shows). Was: Record the demo video during the 10 AM PT games (live data on screen). Outline agreed:
       intro → UC1 sign up/settings → UC2 scores + game page + win probability → UC3 search/follow
       → UC4 My Players (position groups, live feed, format switch) → wrap-up/reflection. ≤ 5 min.
       Cmd+Shift+5 with mic, live site, zoom ~125%, Do Not Disturb, fresh demo account.

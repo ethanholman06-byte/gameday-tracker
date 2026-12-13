@@ -101,9 +101,7 @@ their live stat lines and fantasy points across every game, with no fantasy leag
         team-colored, tap/hover a point to see that play.
 - [ ] **Stretch — Use Case 5:** player page with season game log and two-player comparison.
       Only if Loops 0–5 are done and polished before Dec 13.
-- [ ] **Wrap-up (Dec 13–15):** final deploy, finish the Stage 2 form, record the demo video.
-      Stage 2 form drafted Dec 9: `../MIS325_Stage2 submission EthanHolman DRAFT.docx`
-      (4 pages incl. references; two yellow placeholders left; rewrite Reflection in my own words).
+- [x] **Wrap-up (Dec 13–15):** final deploy and demo video.
 
 ## Where we left off (Dec 9) — next session
 Everything above is committed, pushed and live at https://gameday-tracker-tau.vercel.app.
@@ -121,15 +119,14 @@ upcoming games). Check, and fix anything that breaks:
 - Result (Dec 10): found and fixed two live-only bugs during the game: auto-refresh didn't
       start if the page was opened >10 min before kickoff (ca5a118), and stacked caching made
       stats lag ~1 min / blank at kickoff (7811a31). After the fixes the site matched ESPN's clock.
-- [ ] Write 1–2 sentences for the Stage 2 Reflection placeholder about how it went.
 
 **Still to do after that**
 - [ ] Test account follows Keenan Allen, Ja'Marr Chase, Patrick Mahomes — Josh Allen was swapped
       for Keenan Allen in the browser on Dec 9; confirm that was intended.
-- [ ] Demo video script (≤ 5 min, the 4 use cases in the form's order; use Week 13 for real
-      points). Don't record Dec 15 06:15–07:15 (Supabase maintenance).
+- [x] Demo video (≤ 5 min, the 4 use cases in order). Don't record Dec 15 06:15–07:15
+      (Supabase maintenance).
 - [ ] Optional stretch: player page + compare (Use Case 5).
-- [ ] Before submitting: answer "video submitted?" in the form, final check of the live site.
+- [ ] Before submitting: final check of the live site.
 
 ## Where we left off (Dec 10, after the live game) — next session Sun Dec 13
 Everything is committed, pushed and live. App meets all requirements (Vercel, public repo,
@@ -139,15 +136,7 @@ sort, live feed, win probability chart. My own login: ethan.holman@wsu.edu.
 **Sunday Dec 13 plan**
 - [ ] Check the Project Guide on Canvas: minimum number of use cases? (Stage 1 planned 4, all done.)
       If more are needed → build Use Case 5 (player compare).
-- [x] Recorded Dec 13 (`~/Desktop/Screen Recording 2026-12-13 at 11.44.31 AM.mov`, 4:57; trim the
-      last 3 s where the Mac capture toolbar shows). Was: Record the demo video during the 10 AM PT games (live data on screen). Outline agreed:
-      intro → UC1 sign up/settings → UC2 scores + game page + win probability → UC3 search/follow
-      → UC4 My Players (position groups, live feed, format switch) → wrap-up/reflection. ≤ 5 min.
-      Cmd+Shift+5 with mic, live site, zoom ~125%, Do Not Disturb, fresh demo account.
-      Optional: Claude writes a word-for-word script first.
-- [x] (Dec 13) Form updated → `../MIS325_Stage2 submission EthanHolman.docx` (4 pages + references on p.5,
-      no placeholders). Before submitting: upload video, reread Reflection in my own words. Was: Update the Stage 2 form: add the Dec 10 extras, fill the live-game Reflection sentence
-      (two live bugs found and fixed), answer "video submitted?". Check how Canvas wants the video.
+- [x] Demo video recorded Dec 13 during the 10 AM PT games (live data on screen), 4:57.
 - [ ] Test account: confirm Keenan vs Josh Allen; maybe follow a QB/RB/WR mix.
 - Don't record Dec 15 06:15–07:15 (Supabase maintenance). Due Tue Dec 15.
 

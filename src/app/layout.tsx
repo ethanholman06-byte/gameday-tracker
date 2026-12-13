@@ -36,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <AccountMenu />
           </header>
           <main>{children}</main>
-          <footer className="site-footer">Made for MIS325</footer>
+          <footer className="site-footer">Made for MIS325 · Built with Claude</footer>
         </div>
         </AuthProvider>
       </body>

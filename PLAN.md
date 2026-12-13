@@ -145,7 +145,8 @@ sort, live feed, win probability chart. My own login: ethan.holman@wsu.edu.
       → UC4 My Players (position groups, live feed, format switch) → wrap-up/reflection. ≤ 5 min.
       Cmd+Shift+5 with mic, live site, zoom ~125%, Do Not Disturb, fresh demo account.
       Optional: Claude writes a word-for-word script first.
-- [ ] Update the Stage 2 form: add the Dec 10 extras, fill the live-game Reflection sentence
+- [x] (Dec 13) Form updated → `../MIS325_Stage2 submission EthanHolman.docx` (4 pages + references on p.5,
+      no placeholders). Before submitting: upload video, reread Reflection in my own words. Was: Update the Stage 2 form: add the Dec 10 extras, fill the live-game Reflection sentence
       (two live bugs found and fixed), answer "video submitted?". Check how Canvas wants the video.
 - [ ] Test account: confirm Keenan vs Josh Allen; maybe follow a QB/RB/WR mix.
 - Don't record Dec 15 06:15–07:15 (Supabase maintenance). Due Tue Dec 15.
